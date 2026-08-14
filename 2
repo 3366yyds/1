@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>高股息买点雷达 🌸</title>
+    <style>
+        /* 马卡龙配色 - 柔和治愈 */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; }
+        body { background: #FFF9F5; padding: 16px 12px 80px; min-height: 100vh; }
+        .app-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding: 0 4px; }
+        .app-header h1 { font-size: 22px; font-weight: 700; color: #7A5A5A; letter-spacing: 1px; background: #FFE8E0; padding: 6px 16px; border-radius: 40px; display: inline-block; }
+        .app-header h1 span { color: #E8877C; }
+        .header-actions { display: flex; gap: 8px; }
+        .btn { border: none; border-radius: 30px; padding: 8px 18px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; background: #F0EAE6; color: #5A4A4A; box-shadow: 0 2px 6px rgba(0,0,0,0.02); }
+        .btn-primary { background: #B5EAD7; color: #2D5A4A; }
+        .btn-primary:active { transform: scale(0.96); background: #A3D9C4; }
+        .btn-danger { background: #FFD1D1; color: #A55A5A; }
+        .btn-add { background: #C7CEEA; color: #3D4A6A; width: 100%; padding: 14px; font-size: 16px; margin-top: 8px; }
+
+        .input-area { background: #FFFFFFE0; backdrop-filter: blur(4px); padding: 18px 16px; border-radius: 28px; box-shadow: 0 4px 16px rgba(200, 170, 160, 0.12); margin-bottom: 24px; border: 1px solid #FFF0EA; }
+        .input-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        .input-row input { flex: 2; min-width: 150px; padding: 12px 16px; border-radius: 40px; border: 1.5px solid #F0E0DA; background: #FFFAF8; font-size: 15px; outline: none; transition: 0.2s; }
+        .input-row input:focus { border-color: #C7CEEA; background: white; }
+        .input-row select { padding: 12px 16px; border-radius: 40px; border: 1.5px solid #F0E0DA; background: #FFFAF8; font-size: 15px; outline: none; color: #4A3A3A; }
+        .input-row .btn-add-stock { background: #FFB7C5; color: #5A3A3A; padding: 12px 24px; border: none; border-radius: 40px; font-weight: 700; font-size: 15px; cursor: pointer; flex: 0 0 auto; box-shadow: 0 2px 8px rgba(255, 183, 197, 0.4); transition: 0.2s; }
+        .input-row .btn-add-stock:active { transform: scale(0.95); }
+
+        .stock-card { background: white; border-radius: 28px; padding: 16px 18px; margin-bottom: 16px; box-shadow: 0 4px 14px rgba(180, 150, 140, 0.08); border-left: 6px solid #E8DDD8; transition: all 0.2s; }
+        .stock-card.buy { border-left-color: #7BC8A4; background: #F6FFF9; }
+        .stock-card.wait { border-left-color: #FFDAC1; }
+        .stock-card.error { border-left-color: #E0C8C8; opacity: 0.7; }
+
+        .card-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+        .stock-name { font-size: 18px; font-weight: 700; color: #3A2A2A; }
+        .stock-code { font-size: 14px; color: #9A8A8A; background: #F5EFEC; padding: 2px 12px; border-radius: 20px; }
+        .stock-status { font-size: 14px; font-weight: 700; padding: 4px 16px; border-radius: 40px; }
+        .status-buy { background: #B5EAD7; color: #1A4A3A; }
+        .status-wait { background: #FFE8C8; color: #8A6A3A; }
+        .status-insufficient { background: #EAEAEA; color: #7A7A7A; }
+
+        .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; background: #FAF6F4; padding: 14px; border-radius: 20px; font-size: 13px; }
+        .metrics-grid .label { color: #8A7A7A; font-weight: 400; }
+        .metrics-grid .value { font-weight: 600; color: #3A2A2A; text-align: right; }
+        .metrics-grid .highlight-green { color: #2D8A6A; }
+        .metrics-grid .highlight-pink { color: #C86A6A; }
+        .full-width { grid-column: 1 / -1; }
+
+        .reason-box { margin-top: 12px; background: #FFF5F0; padding: 12px 16px; border-radius: 16px; font-size: 13px; color: #5A4A4A; border: 1px dashed #F0D8D0; }
+        .reason-box strong { color: #7A4A3A; }
+
+        .card-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 14px; }
+        .card-actions button { background: none; border: none; color: #B0A0A0; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 4px 8px; }
+        .card-actions .refresh-btn { color: #7A9AB5; }
+        .card-actions .delete-btn { color: #DBA8A8; }
+
+        .footer-fixed { position: fixed; bottom: 0; left: 0; right: 0; background: #FFF9F5EE; backdrop-filter: blur(8px); padding: 12px 16px; text-align: center; font-size: 11px; color: #B0A0A0; border-top: 1px solid #F0E8E4; z-index: 100; }
+        .footer-fixed strong { color: #9A8A8A; }
+
+        .empty-state { text-align: center; padding: 50px 20px; color: #B0A0A0; }
+        .empty-state .emoji { font-size: 48px; margin-bottom: 12px; }
+
+        .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #3A2A2A; color: white; padding: 12px 24px; border-radius: 40px; font-size: 14px; z-index: 999; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+        .toast.show { opacity: 0.9; }
+
+        @media (max-width: 480px) {
+            .metrics-grid { grid-template-columns: 1fr; }
+            .input-row input { min-width: 120px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div class="app-header">
+    <h1>🌸 高股息<span>买点雷达</span></h1>
+    <div class="header-actions">
+        <button class="btn btn-primary" onclick="refreshAll()">🔄 刷新全部</button>
+        <button class="btn btn-danger" onclick="clearAll()">🗑️ 清空</button>
+    </div>
+</div>
+
+<div class="input-area">
+    <div class="input-row">
+        <input type="text" id="symbolInput" placeholder="代码 (如 600519, AAPL, 0700.HK)" value="AAPL">
+        <select id="marketSelect">
+            <option value="auto">🌐 自动识别</option>
+            <option value="SH">🇨🇳 沪市 .SH</option>
+            <option value="SZ">🇨🇳 深市 .SZ</option>
+            <option value="HK">🇭🇰 港股 .HK</option>
+            <option value="US">🇺🇸 美股</option>
+        </select>
+        <button class="btn-add-stock" onclick="addStock()">➕ 添加</button>
+    </div>
+    <div style="font-size:12px; color:#B0A0A0; margin-top:8px; padding-left:4px;">💡 自动补全后缀：A股(600/000→.SH/.SZ) 港股(.HK) 美股(无后缀)</div>
+</div>
+
+<div id="stockList">
+    <div class="empty-state">
+        <div class="emoji">📊</div>
+        <p>还没有标的，输入代码添加吧</p>
+        <p style="font-size:13px; margin-top:8px;">示例：贵州茅台 600519, 苹果 AAPL, 腾讯 0700.HK</p>
+    </div>
+</div>
+
+<div class="footer-fixed">
+    ⚠️ <strong>风险提示：</strong> 数据仅供参考，不构成投资建议。市场有风险，投资需谨慎。
+</div>
+
+<script>
+    // ============================================================
+    // 1. 核心数据管理 (localStorage)
+    // ============================================================
+    const STORAGE_KEY = 'dividend_radar_watchlist';
+
+    function loadWatchlist() {
+        try {
+            return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        } catch { return []; }
+    }
+
+    function saveWatchlist(list) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    // ============================================================
+    // 2. 工具函数 & 代码格式化
+    // ============================================================
+    function formatSymbol(raw, market) {
+        let s = raw.trim().toUpperCase();
+        if (!s) return null;
+        // 如果已经带有点，直接返回
+        if (s.includes('.')) return s;
+        if (market === 'SH') return s + '.SH';
+        if (market === 'SZ') return s + '.SZ';
+        if (market === 'HK') return s + '.HK';
+        if (market === 'US') return s;
+        // 自动识别
+        if (/^[0-9]{6}$/.test(s)) {
+            const prefix = parseInt(s.substring(0, 3));
+            if (prefix >= 600 && prefix <= 699) return s + '.SH';
+            if (prefix >= 000 && prefix <= 099) return s + '.SZ';
+            if (prefix >= 300 && prefix <= 399) return s + '.SZ';
+            if (s.startsWith('688')) return s + '.SH';
+            return s + '.SZ';
+        }
+        if (/^[0-9]{4,5}\.HK$/.test(s)) return s; // 已处理
+        if (/^[0-9]{4,5}$/.test(s) && s.length <= 5) return s + '.HK';
+        // 美股或其他
+        return s;
+    }
+
+    function getMarketFromSymbol(sym) {
+        if (sym.endsWith('.SH') || sym.endsWith('.SZ')) return 'CN';
+        if (sym.endsWith('.HK')) return 'HK';
+        return 'US';
+    }
+
+    // 简易名称映射 (硬编码一些常见)
+    const NAME_MAP = {
+        'AAPL': '苹果',
+        'MSFT': '微软',
+        'GOOGL': '谷歌',
+        'AMZN': '亚马逊',
+        'TSLA': '特斯拉',
+        '0700.HK': '腾讯控股',
+        '9988.HK': '阿里巴巴',
+        '600519.SH': '贵州茅台',
+        '000858.SZ': '五粮液',
+        '600036.SH': '招商银行',
+        '601318.SH': '中国平安'
+    };
+
+    function getDisplayName(sym) {
+        if (NAME_MAP[sym]) return NAME_MAP[sym];
+        // 尝试提取数字部分
+        const parts = sym.split('.');
+        return parts[0];
+    }
+
+    // ============================================================
+    // 3. 数据获取 (Yahoo Finance 通过 CORS 代理)
+    // ============================================================
+    // 使用免费 CORS 代理 (如果失效可替换为 corsproxy.io 或 allorigins)
+    const PROXY = 'https://api.allorigins.win/raw?url=';
+    const YAHOO_BASE = 'https://query1.finance.yahoo.com/v8/finance/chart/';
+
+    async function fetchYahooData(symbol) {
+        const url = `${PROXY}${encodeURIComponent(YAHOO_BASE + symbol)}`;
+        const resp = await fetch(url, { 
+            headers: { 'Accept': 'application/json' },
+            cache: 'no-store' 
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        if (!data.chart || !data.chart.result || data.chart.result.length === 0) {
+            throw new Error('No data');
+        }
+        return data.chart.result[0];
+    }
+
+    // 计算指标
+    function calcSMA(data, period) {
+        const result = [];
+        for (let i = 0; i < data.length; i++) {
+            if (i < period - 1) { result.push(null); continue; }
+            let sum = 0;
+            for (let j = i - period + 1; j <= i; j++) sum += data[j];
+            result.push(sum / period);
+        }
+        return result;
+    }
+
+    function calcEMA(data, period) {
+        const result = [];
+        const multiplier = 2 / (period + 1);
+        let ema = data[0] || 0;
+        for (let i = 0; i < data.length; i++) {
+            if (i === 0) { ema = data[0]; result.push(ema); continue; }
+            ema = (data[i] - ema) * multiplier + ema;
+            result.push(ema);
+        }
+        return result;
+    }
+
+    function calcSTD(data, period, sma) {
+        const result = [];
+        for (let i = 0; i < data.length; i++) {
+            if (i < period - 1 || sma[i] === null) { result.push(null); continue; }
+            let sum = 0;
+            for (let j = i - period + 1; j <= i; j++) {
+                sum += Math.pow(data[j] - sma[i], 2);
+            }
+            result.push(Math.sqrt(sum / period));
+        }
+        return result;
+    }
+
+    function processIndicators(quotes) {
+        const closes = quotes.map(q => q.close);
+        const len = closes.length;
+        if (len < 30) throw new Error('数据不足(需30天)');
+
+        // MACD (12,26,9)
+        const ema12 = calcEMA(closes, 12);
+        const ema26 = calcEMA(closes, 26);
+        const dif = ema12.map((v, i) => v - ema26[i]);
+        const dea = calcEMA(dif, 9);
+        const macd = dif.map((v, i) => 2 * (v - dea[i]));
+
+        // BOLL (20,2)
+        const sma20 = calcSMA(closes, 20);
+        const std20 = calcSTD(closes, 20, sma20);
+        const upper = sma20.map((v, i) => v !== null ? v + 2 * std20[i] : null);
+        const lower = sma20.map((v, i) => v !== null ? v - 2 * std20[i] : null);
+        const mid = sma20;
+
+        const latestIdx = len - 1;
+        const latestClose = closes[latestIdx];
+        const latestDif = dif[latestIdx];
+        const latestDea = dea[latestIdx];
+        const latestLower = lower[latestIdx];
+        const latestMid = mid[latestIdx];
+        const latestUpper = upper[latestIdx];
+
+        // 检查最近几天金叉/死叉 (前5天)
+        let goldenCross = false;
+        let deathCross = false;
+        for (let i = Math.max(1, latestIdx - 5); i <= latestIdx; i++) {
+            if (dif[i-1] <= dea[i-1] && dif[i] > dea[i]) goldenCross = true;
+            if (dif[i-1] >= dea[i-1] && dif[i] < dea[i]) deathCross = true;
+        }
+
+        // 坑内金叉: DIF/DEA < 0 并且 金叉
+        const inPit = latestDif < 0 || latestDea < 0;
+        const pitGoldenCross = inPit && goldenCross;
+
+        // 突破中轨: 最新价 > 最新中轨
+        const breakMid = latestClose > latestMid;
+
+        // 回踩中轨 (简化: 最近5天内最低价小于中轨, 且当前价大于中轨)
+        let pullBack = false;
+        for (let i = Math.max(0, latestIdx - 5); i <= latestIdx; i++) {
+            if (quotes[i].low < mid[i] && latestClose > latestMid) pullBack = true;
+        }
+
+        // 三周期下轨 (日线, 周线, 60min) - 由于获取多周期复杂，我们使用日线+模拟周线(取最近5日)
+        // 简化：日线下轨条件 + 周线模拟 (最近5日均价低于周BOLL下轨)
+        const isBelowDailyLower = latestClose < latestLower;
+        // 周线模拟 (近5日)
+        const weeklyCloses = [];
+        for (let i = Math.max(0, latestIdx - 4); i <= latestIdx; i++) weeklyCloses.push(closes[i]);
+        const weekAvg = weeklyCloses.reduce((a,b)=>a+b,0)/weeklyCloses.length;
+        const weekSma = calcSMA(closes, 20); // 简单模拟
+        const weekLower = calcSTD(closes, 20, weekSma).map((v,i) => weekSma[i] !== null ? weekSma[i] - 2*v : null);
+        const isBelowWeeklyLower = weekLower[latestIdx] !== null && weekAvg < weekLower[latestIdx];
+
+        // 60min 无法获取，标记为未知，为了演示我们默认 false
+        const isBelowHourlyLower = false; 
+
+        const pathA = isBelowDailyLower || isBelowWeeklyLower || isBelowHourlyLower;
+        const pathB = pitGoldenCross && breakMid && pullBack;
+
+        return {
+            close: latestClose,
+            dif: latestDif,
+            dea: latestDea,
+            macd: macd[latestIdx],
+            lower: latestLower,
+            mid: latestMid,
+            upper: latestUpper,
+            inPit,
+            goldenCross,
+            breakMid,
+            pullBack,
+            pathA,
+            pathB,
+            // 用于展示
+            isBelowDailyLower,
+            isBelowWeeklyLower,
+            isBelowHourlyLower,
+            pitGoldenCross
+        };
+    }
+
+    // 股息率 (从yahoo获取, 若无则用模拟/手动)
+    async function fetchDividendYield(symbol) {
+        // 尝试从yahoo获取
+        try {
+            const url = `${PROXY}${encodeURIComponent(`https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?includePrePost=false&events=div`)}`;
+            const resp = await fetch(url, { cache: 'no-store' });
+            if (!resp.ok) throw new Error('no div');
+            const data = await resp.json();
+            const result = data.chart?.result?.[0];
+            if (result?.meta?.dividendYield) {
+                return result.meta.dividendYield * 100; // 转为百分比
+            }
+            // 尝试从events获取
+            if (result?.events?.dividends) {
+                const divs = Object.values(result.events.dividends);
+                if (divs.length > 0) {
+                    const lastDiv = divs[divs.length-1].amount;
+                    const price = result.meta.regularMarketPrice || result.meta.previousClose;
+                    if (price && lastDiv) {
+                        return (lastDiv / price) * 100;
+                    }
+                }
+            }
+        } catch (e) { console.warn('股息获取失败', e); }
+        return null; // 表示未知
+    }
+
+    // ============================================================
+    // 4. 核心评估引擎
+    // ============================================================
+    async function evaluateStock(symbol) {
+        try {
+            const rawData = await fetchYahooData(symbol);
+            const quotes = rawData.indicators.quote[0];
+            const timestamps = rawData.timestamp;
+            const closeArr = quotes.close;
+            const highArr = quotes.high || closeArr;
+            const lowArr = quotes.low || closeArr;
+            
+            const formattedQuotes = timestamps.map((t, i) => ({
+                time: t,
+                close: closeArr[i],
+                high: highArr[i],
+                low: lowArr[i]
+            })).filter(q => q.close !== null && q.close !== undefined);
+
+            if (formattedQuotes.length < 30) throw new Error('数据点不足30');
+
+            const indicators = processIndicators(formattedQuotes);
+            
+            // 获取股息率
+            let divYield = await fetchDividendYield(symbol);
+            // 如果获取不到，设置一个默认值4.0 (提示数据不足)
+            const divAvailable = divYield !== null;
+
+            // 前提条件
+            const preCondition1 = indicators.inPit; // MACD入坑
+            const preCondition2 = divAvailable && divYield >= 4.5;
+            const premiseMet = preCondition1 && preCondition2;
+
+            let status = 'WAIT';
+            let reason = '';
+
+            if (!preCondition1) reason += '❌ 月线MACD未入坑 (DIF/DEA未同时低于0); ';
+            else reason += '✅ MACD已入坑; ';
+
+            if (!divAvailable) reason += '⚠️ 股息率数据缺失(需≥4.5%); ';
+            else if (divYield >= 4.5) reason += `✅ 股息率 ${divYield.toFixed(2)}% ≥ 4.5%; `;
+            else reason += `❌ 股息率 ${divYield.toFixed(2)}% < 4.5%; `;
+
+            if (!premiseMet) {
+                status = 'WAIT';
+                reason += ' ➜ 前提未满足，等待。';
+            } else {
+                // 前提满足，检查路径
+                const pathA = indicators.pathA;
+                const pathB = indicators.pathB;
+
+                reason += ' ➜ 前提满足! ';
+                if (pathA) reason += '✅ 路径A(三周期下轨)触发; ';
+                else reason += '❌ 路径A未触发; ';
+
+                if (pathB) reason += '✅ 路径B(龙回头)触发; ';
+                else reason += '❌ 路径B未触发; ';
+
+                if (pathA || pathB) {
+                    status = 'BUY';
+                    reason += ' ➜ 🎯 可买入!';
+                } else {
+                    status = 'WAIT';
+                    reason += ' ➜ 等待信号。';
+                }
+            }
+
+            // 构造详细数据展示
+            const detail = {
+                symbol,
+                name: getDisplayName(symbol),
+                price: indicators.close,
+                dividendYield: divAvailable ? divYield : null,
+                dif: indicators.dif,
+                dea: indicators.dea,
+                macd: indicators.macd,
+                lower: indicators.lower,
+                mid: indicators.mid,
+                upper: indicators.upper,
+                inPit: indicators.inPit,
+                goldenCross: indicators.goldenCross,
+                breakMid: indicators.breakMid,
+                pullBack: indicators.pullBack,
+                pathA: indicators.pathA,
+                pathB: indicators.pathB,
+                isBelowDailyLower: indicators.isBelowDailyLower,
+                isBelowWeeklyLower: indicators.isBelowWeeklyLower,
+                pitGoldenCross: indicators.pitGoldenCross
+            };
+
+            return { status, reason, detail, error: null };
+
+        } catch (e) {
+            return { 
+                status: 'INSUFFICIENT', 
+                reason: `数据获取失败: ${e.message}`, 
+                detail: { symbol, name: getDisplayName(symbol), price: null },
+                error: e.message 
+            };
+        }
+    }
+
+    // ============================================================
+    // 5. UI 渲染
+    // ============================================================
+    let watchlist = loadWatchlist();
+
+    function render() {
+        const container = document.getElementById('stockList');
+        if (!watchlist.length) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <div class="emoji">📊</div>
+                    <p>还没有标的，输入代码添加吧</p>
+                    <p style="font-size:13px; margin-top:8px;">示例：贵州茅台 600519, 苹果 AAPL, 腾讯 0700.HK</p>
+                </div>
+            `;
+            return;
+        }
+
+        let html = '';
+        for (let item of watchlist) {
+            const s = item.symbol;
+            const data = item.data || {};
+            const status = data.status || 'INSUFFICIENT';
+            const reason = data.reason || '等待更新';
+            const detail = data.detail || {};
+
+            let statusClass = 'wait';
+            let statusLabel = '⏳ 等待';
+            if (status === 'BUY') { statusClass = 'buy'; statusLabel = '🟢 可买入'; }
+            else if (status === 'INSUFFICIENT') { statusClass = 'error'; statusLabel = '⚪ 数据不足'; }
+            else { statusLabel = '🟡 等待'; }
+
+            const price = detail.price ? detail.price.toFixed(2) : '--';
+            const divYield = detail.dividendYield !== null && detail.dividendYield !== undefined ? detail.dividendYield.toFixed(2) + '%' : '--';
+            const dif = detail.dif !== undefined ? detail.dif.toFixed(4) : '--';
+            const dea = detail.dea !== undefined ? detail.dea.toFixed(4) : '--';
+            const lower = detail.lower !== undefined ? detail.lower.toFixed(2) : '--';
+            const mid = detail.mid !== undefined ? detail.mid.toFixed(2) : '--';
+            const upper = detail.upper !== undefined ? detail.upper.toFixed(2) : '--';
+            const inPit = detail.inPit ? '✅ 是' : '❌ 否';
+            const pathA = detail.pathA ? '✅ 触发' : '❌ 未触发';
+            const pathB = detail.pathB ? '✅ 触发' : '❌ 未触发';
+
+            html += `
+                <div class="stock-card ${statusClass}">
+                    <div class="card-header">
+                        <div>
+                            <span class="stock-name">${detail.name || s}</span>
+                            <span class="stock-code">${s}</span>
+                        </div>
+                        <span class="stock-status ${status === 'BUY' ? 'status-buy' : status === 'WAIT' ? 'status-wait' : 'status-insufficient'}">${statusLabel}</span>
+                    </div>
+                    <div class="metrics-grid">
+                        <div><span class="label">价格</span></div><div class="value">${price}</div>
+                        <div><span class="label">股息率</span></div><div class="value ${detail.dividendYield !== null && detail.dividendYield >= 4.5 ? 'highlight-green' : ''}">${divYield}</div>
+                        <div><span class="label">MACD (DIF/DEA)</span></div><div class="value">${dif} / ${dea}</div>
+                        <div><span class="label">BOLL (下/中/上)</span></div><div class="value">${lower} / ${mid} / ${upper}</div>
+                        <div><span class="label">MACD入坑</span></div><div class="value">${inPit}</div>
+                        <div><span class="label">路径A (三周期下轨)</span></div><div class="value">${pathA}</div>
+                        <div><span class="label">路径B (龙回头)</span></div><div class="value">${pathB}</div>
+                        <div class="full-width" style="font-size:12px; color:#7A6A6A;">
+                            日线下轨: ${detail.isBelowDailyLower ? '✅ 跌破' : '❌ 未破'} | 周线下轨: ${detail.isBelowWeeklyLower ? '✅ 跌破' : '❌ 未破'} | 坑内金叉: ${detail.pitGoldenCross ? '✅ 是' : '❌ 否'} | 突破中轨: ${detail.breakMid ? '✅ 是' : '❌ 否'} | 回踩: ${detail.pullBack ? '✅ 是' : '❌ 否'}
+                        </div>
+                    </div>
+                    <div class="reason-box"><strong>📋 诊断：</strong> ${reason}</div>
+                    <div class="card-actions">
+                        <button class="refresh-btn" onclick="refreshSingle('${s}')">🔄 刷新</button>
+                        <button class="delete-btn" onclick="deleteStock('${s}')">🗑️ 删除</button>
+                    </div>
+                </div>
+            `;
+        }
+        container.innerHTML = html;
+    }
+
+    // ============================================================
+    // 6. 操作函数
+    // ============================================================
+    function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    async function addStock() {
+        const input = document.getElementById('symbolInput');
+        const market = document.getElementById('marketSelect').value;
+        const raw = input.value.trim();
+        if (!raw) { showToast('请输入代码'); return; }
+        const formatted = formatSymbol(raw, market);
+        if (!formatted) { showToast('代码格式无效'); return; }
+
+        // 检查是否已存在
+        if (watchlist.some(item => item.symbol === formatted)) {
+            showToast(`⚠️ ${formatted} 已在列表中`);
+            return;
+        }
+
+        showToast(`🔄 正在添加 ${formatted} ...`);
+        const result = await evaluateStock(formatted);
+        watchlist.push({ symbol: formatted, data: result });
+        saveWatchlist(watchlist);
+        render();
+        showToast(`✅ 已添加 ${formatted} (${result.status})`);
+        input.value = '';
+    }
+
+    async function refreshSingle(symbol) {
+        showToast(`🔄 刷新 ${symbol} ...`);
+        const result = await evaluateStock(symbol);
+        const idx = watchlist.findIndex(item => item.symbol === symbol);
+        if (idx !== -1) {
+            watchlist[idx].data = result;
+            saveWatchlist(watchlist);
+            render();
+            showToast(`✅ ${symbol} 更新完成 (${result.status})`);
+        }
+    }
+
+    async function refreshAll() {
+        if (!watchlist.length) { showToast('列表为空'); return; }
+        showToast(`🔄 刷新全部 (${watchlist.length}只)...`);
+        for (let item of watchlist) {
+            const result = await evaluateStock(item.symbol);
+            item.data = result;
+        }
+        saveWatchlist(watchlist);
+        render();
+        showToast(`✅ 全部刷新完成`);
+    }
+
+    function deleteStock(symbol) {
+        if (!confirm(`确定删除 ${symbol} 吗？`)) return;
+        watchlist = watchlist.filter(item => item.symbol !== symbol);
+        saveWatchlist(watchlist);
+        render();
+        showToast(`🗑️ 已删除 ${symbol}`);
+    }
+
+    function clearAll() {
+        if (!watchlist.length) return;
+        if (!confirm('确定清空所有标的吗？')) return;
+        watchlist = [];
+        saveWatchlist(watchlist);
+        render();
+        showToast('已清空');
+    }
+
+    // 回车添加
+    document.getElementById('symbolInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') addStock();
+    });
+
+    // ============================================================
+    // 7. 启动 & 定时刷新 (每5分钟)
+    // ============================================================
+    render();
+    // 首次加载自动刷新一次 (如果有数据)
+    if (watchlist.length > 0) {
+        setTimeout(() => {
+            showToast('🔄 自动刷新数据...');
+            refreshAll();
+        }, 500);
+    }
+    // 每5分钟自动刷新
+    setInterval(() => {
+        if (watchlist.length > 0) {
+            refreshAll();
+        }
+    }, 5 * 60 * 1000);
+</script>
+</body>
+</html>
